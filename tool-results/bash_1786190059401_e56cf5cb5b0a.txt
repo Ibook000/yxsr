@@ -1,0 +1,1089 @@
+✓ Screenshot saved to /tmp/v5-full.png
+🚀 Sending vision chat request...
+✅ File saved to: /tmp/v5_check.json
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>远行商人 · 今日资源生成器</title>
+    <style>
+        :root {
+            --bg-color: #f5f0e8;
+            --card-bg: #fffdf7;
+            --text-primary: #4a3b2a;
+            --text-secondary: #7a6e60;
+            --accent-gold: #d4af37;
+            --border-color: #e0d6c8;
+            --preview-bg-dark: #1a1b3a;
+            --preview-bg-light: #f0eadc;
+            --font-main: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 30px;
+            background-color: var(--bg-color);
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, #d4af37, #aa8020);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .brand-text h1 {
+            font-size: 18px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .brand-text p {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-sm {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            cursor: pointer;
+            border: 1px solid var(--border-color);
+            background: white;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .btn-sm.active {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border-color: #c8e6c9;
+        }
+
+        /* Main Layout */
+        main {
+            display: grid;
+            grid-template-columns: 480px 1fr;
+            gap: 40px;
+            max-width: 1400px;
+            margin: 30px auto;
+            width: 95%;
+            align-items: start;
+        }
+
+        /* Left Panel (Editor) */
+        .editor-panel {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+            border: 1px solid rgba(255,255,255,0.6);
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #5d4e37;
+        }
+        
+        .section-subtitle {
+            font-size: 11px;
+            color: #999;
+            margin-left: auto;
+            font-weight: normal;
+        }
+
+        /* Resource Templates Grid */
+        .template-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .template-card {
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px;
+            background: #fdfcf8;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        
+        .template-card:hover {
+            border-color: #d4af37;
+        }
+
+        .t-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .t-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            object-fit: cover;
+        }
+
+        .t-name { font-size: 13px; font-weight: 600; }
+        .t-desc { font-size: 10px; color: #888; line-height: 1.3; }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 13px;
+            outline: none;
+            background: white;
+            color: var(--text-primary);
+            transition: border 0.2s;
+        }
+
+        input:focus {
+            border-color: var(--accent-gold);
+        }
+
+        .row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        /* Resource List Items */
+        .resource-list-container {
+            margin-top: 20px;
+            border-top: 1px dashed var(--border-color);
+            padding-top: 20px;
+        }
+
+        .list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .add-btn {
+            background: #eec13b;
+            color: #5d4400;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .res-item {
+            background: #faf8f3;
+            border: 1px solid #eee;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            position: relative;
+        }
+
+        .res-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            border-bottom: 1px solid #f0ece0;
+            padding-bottom: 8px;
+        }
+
+        .res-item-title {
+            font-weight: 600;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .res-actions {
+            display: flex;
+            gap: 8px;
+            color: #aaa;
+            font-size: 14px;
+        }
+
+        .icon-action { cursor: pointer; }
+        .icon-delete { color: #e57373; cursor: pointer; }
+
+        .res-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        /* Icon Picker Area - KEY REQUIREMENT */
+        .icon-picker-area {
+            margin-top: 10px;
+        }
+        
+        .picker-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .icon-grid-wrapper {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .upload-preview-box {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 2px dashed #ccc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            background: #fff;
+            color: #888;
+            font-size: 9px;
+            text-align: center;
+            padding: 2px;
+            flex-shrink: 0;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .upload-preview-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .upload-text {
+            margin-top: 2px;
+            transform: scale(0.85);
+            white-space: nowrap;
+        }
+
+        .icons-matrix {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 6px;
+        }
+
+        .matrix-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            background: #fff;
+            border: 1px solid #eee;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.1s;
+        }
+        
+        .matrix-icon:hover {
+            border-color: var(--accent-gold);
+            transform: scale(1.1);
+        }
+
+        .matrix-icon.selected {
+            background: #fff8e1;
+            border-color: var(--accent-gold);
+        }
+
+        /* Card Scale Slider */
+        .scale-control {
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: #fdfcf8;
+            padding: 10px;
+            border-radius: 8px;
+        }
+        
+        .scale-options {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .scale-opt {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+        
+        .scale-opt.active {
+            background: #eec13b;
+            color: #5d4400;
+            font-weight: bold;
+        }
+
+
+        /* Right Panel (Preview) */
+        .preview-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .preview-label {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* The Preview Card Simulation */
+        .preview-card {
+            width: 380px;
+            height: 520px; /* Fixed aspect ratio simulation */
+            background: linear-gradient(180deg, #1e214a 0%, #2d2356 100%);
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3), inset 0 0 0 4px #d4af37;
+            position: relative;
+            overflow: hidden;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            font-family: 'Songti SC', serif;
+        }
+
+        /* Decorative stars */
+        .stars {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: 
+                radial-gradient(white 1px, transparent 1px),
+                radial-gradient(white 1px, transparent 1px);
+            background-size: 50px 50px;
+            background-position: 0 0, 25px 25px;
+            opacity: 0.1;
+            pointer-events: none;
+        }
+
+        .pc-header {
+            text-align: center;
+            z-index: 2;
+            margin-bottom: 10px;
+        }
+
+        .pc-logo-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 5px;
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .pc-title {
+            font-size: 26px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            line-height: 1.2;
+        }
+
+        .pc-date-badge {
+            background: rgba(212, 175, 55, 0.9);
+            color: #4a3b00;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+            display: inline-block;
+            margin: 5px auto 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .pc-subtitle {
+            font-size: 12px;
+            opacity: 0.8;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .pc-subtitle::before, .pc-subtitle::after {
+            content: '';
+            height: 1px;
+            width: 30px;
+            background: rgba(255,255,255,0.3);
+        }
+
+        /* Content Area of Card */
+        .pc-body {
+            background: #efeadd;
+            border-radius: 12px;
+            flex: 1;
+            padding: 15px;
+            color: #4a3b2a;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .pc-resource-list {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-evenly;
+        }
+
+        .pc-res-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px dashed #ddd;
+        }
+        .pc-res-item:last-child { border-bottom: none; }
+
+        .pc-res-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .pc-icon-circle {
+            width: 36px;
+            height: 36px;
+            background: #fff;
+            border-radius: 50%; /* Circle preview as requested */
+            border: 2px solid #e0d6c8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        
+        .pc-icon-circle img {
+            width: 80%;
+            height: 80%;
+            object-fit: contain;
+        }
+
+        .pc-info {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .pc-cat { font-size: 10px; color: #888; }
+        .pc-name { font-size: 14px; font-weight: bold; }
+
+        .pc-amount {
+            font-size: 16px;
+            font-weight: 800;
+            color: #8d4004; /* Brownish red for amount */
+            font-family: sans-serif;
+        }
+        /* Ensure full visibility of unit */
+        .pc-unit {
+            font-size: 12px;
+            font-weight: normal;
+            color: #666;
+            margin-left: 2px;
+        }
+
+        /* Footer of Card */
+        .pc-footer {
+            margin-top: 10px;
+            background: rgba(45, 35, 86, 0.9);
+            border-radius: 8px;
+            padding: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #dcdcdc;
+            font-size: 11px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .pc-footer-text {
+            line-height: 1.4;
+            max-width: 65%;
+        }
+        
+        .pc-submit-btn {
+            background: #eec13b;
+            color: #4a3b00;
+            border: none;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* Character Image Placeholder on Card */
+        .char-img-placeholder {
+            position: absolute;
+            bottom: 70px;
+            right: -10px;
+            width: 120px;
+            height: 120px;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="%234a90e2" opacity="0.2"/></svg>') no-repeat center;
+            z-index: 5;
+            pointer-events: none;
+        }
+        /* Simulating the character with a simple shape since we can't use external image reliably without risk, but I'll try to make it look like a silhouette or just leave space if needed. Screenshot has a character. I will use a placeholder div with a gradient to mimic the character's presence. */
+        .character-art {
+            position: absolute;
+            bottom: 60px;
+            right: 0;
+            width: 130px;
+            height: 150px;
+            background: linear-gradient(to top, transparent, rgba(255,255,255,0.1));
+            mask-image: linear-gradient(to top, black, transparent); 
+            -webkit-mask-image: linear-gradient(to top, black, transparent);
+            z-index: 4;
+            pointer-events: none;
+        }
+        /* Actually let's just put a cute CSS avatar there to represent the character roughly */
+        .css-avatar {
+             position: absolute;
+             bottom: 60px;
+             right: 10px;
+             width: 110px;
+             height: 130px;
+             z-index: 5;
+             filter: drop-shadow(0 5px 10px rgba(0,0,0,0.3));
+        }
+
+        /* Bottom Actions */
+        .bottom-actions {
+            margin-top: 25px;
+            display: flex;
+            gap: 15px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: white;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: var(--text-primary);
+            transition: all 0.2s;
+        }
+
+        .action-btn.primary {
+            background: linear-gradient(to right, #eec13b, #d4af37);
+            border-color: #d4af37;
+            color: #4a3b00;
+            box-shadow: 0 4px 10px rgba(212, 175, 55, 0.3);
+        }
+
+        .action-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .footer-note {
+            margin-top: 15px;
+            font-size: 11px;
+            color: #999;
+            text-align: center;
+            line-height: 1.5;
+            max-width: 500px;
+        }
+
+        /* Floating Nav */
+        .floating-nav {
+            position: fixed;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 36px;
+            height: 36px;
+            background: #333;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            cursor: pointer;
+            z-index: 100;
+        }
+
+        @media (max-width: 1024px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+            .editor-panel {
+                max-width: 600px;
+                margin: 0 auto;
+                width: 100%;
+            }
+            .preview-card {
+                width: 320px;
+                height: 440px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <div class="logo-icon">✦</div>
+        <div class="brand-text">
+            <h1>远行商人 · 今日资源生成器</h1>
+            <p>洛克王国复古魔法风 · 自定义日期资源 · 一键导出分享</p>
+        </div>
+    </div>
+    <div class="header-actions">
+        <button class="btn-sm active"><span style="color:#4caf50">●</span> 配置自动保存</button>
+        <button class="btn-sm">↻ 重置</button>
+    </div>
+</header>
+
+<main>
+    <!-- Left Editor -->
+    <aside class="editor-panel">
+        <div class="section-title">
+            <span>⊞</span> 资源模板
+            <span class="section-subtitle">一键加载</span>
+        </div>
+        
+        <div class="template-grid">
+            <div class="template-card">
+                <div class="t-header">
+                    <img src="https://via.placeholder.com/28/d4af37/ffffff?text=📦" class="t-icon" alt="box">
+                    <span class="t-name">日常资源</span>
+                </div>
+                <p class="t-desc">常规刷新的四件基础物资</p>
+            </div>
+            <div class="template-card">
+                <div class="t-header">
+                    <img src="https://via.placeholder.com/28/ff9800/ffffff?text=🎉" class="t-icon" alt="party">
+                    <span class="t-name">周末特惠</span>
+                </div>
+                <p class="t-desc">周末限定的稀有材料大礼包</p>
+            </div>
+            <div class="template-card">
+                <div class="t-header">
+                    <img src="https://via.placeholder.com/28/f44336/ffffff?text=💥" class="t-icon" alt="boom">
+                    <span class="t-name">节日限定</span>
+                </div>
+                <p class="t-desc">节日活动专属兑换物资</p>
+            </div>
+            <div class="template-card">
+                <div class="t-header">
+                    <img src="https://via.placeholder.com/28/2196f3/ffffff?text=⚔️" class="t-icon" alt="sword">
+                    <span class="t-name">战斗补给</span>
+                </div>
+                <p class="t-desc">PVP/PVE 战斗专用补给包</p>
+            </div>
+            <div class="template-card">
+                <div class="t-header">
+                    <img src="https://via.placeholder.com/28/9c27b0/ffffff?text=💎" class="t-icon" alt="gem">
+                    <span class="t-name">魔法材料</span>
+                </div>
+                <p class="t-desc">炼金与魔法研究专用材料</p>
+            </div>
+            <div class="template-card">
+                <div class="t-header">
+                    <img src="https://via.placeholder.com/28/607d8b/ffffff?text=📝" class="t-icon" alt="edit">
+                    <span class="t-name">空白模板</span>
+                </div>
+                <p class="t-desc">从零开始自定义你的资源</p>
+            </div>
+        </div>
+
+        <div class="section-title" style="margin-top: 25px;">
+            <span>✧</span> 基础信息
+        </div>
+
+        <div class="row-2 form-group">
+            <div>
+                <label>品牌名</label>
+                <input type="text" value="洛克王国">
+            </div>
+            <div>
+                <label>面板标题</label>
+                <input type="text" value="今日资源">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>主标题</label>
+            <input type="text" value="远行商人今日资源">
+        </div>
+
+        <div class="form-group">
+            <label>日期文本</label>
+            <input type="text" value="2026年8月8日 · 周六">
+        </div>
+
+        <div class="row-2 form-group">
+            <div>
+                <label>开始时间</label>
+                <input type="text" value="08:00">
+            </div>
+            <div>
+                <label>结束时间</label>
+                <input type="text" value="20:00">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>反馈区提示语</label>
+            <input type="text" value="写下你的建议，提交后将帮助我们优化体验">
+        </div>
+
+        <!-- Resource List Editor -->
+        <div class="resource-list-container">
+            <div class="list-header">
+                <div class="section-title" style="margin:0;">
+                    <span>☶</span> 资源列表
+                    <span class="section-subtitle">(4)</span>
+                </div>
+                <button class="add-btn">+ 添加</button>
+            </div>
+
+            <!-- Item 1 -->
+            <div class="res-item">
+                <div class="res-item-header">
+                    <div class="res-item-title">≡ 第 1 项</div>
+                    <div class="res-actions">
+                        <span class="icon-action">↑</span>
+                        <span class="icon-action">↓</span>
+                        <span class="icon-delete">🗑</span>
+                    </div>
+                </div>
+                
+                <div class="res-grid">
+                    <div>
+                        <label style="font-size:10px;">分类</label>
+                        <input type="text" value="资源一">
+                    </div>
+                    <div>
+                        <label style="font-size:10px;">物品名</label>
+                        <input type="text" value="魔力果">
+                    </div>
+                </div>
+                <div class="res-grid">
+                     <div>
+                        <label style="font-size:10px;">数量</label>
+                        <input type="text" value="6000">
+                    </div>
+                    <div>
+                        <label style="font-size:10px;">单位</label>
+                        <input type="text" value="个">
+                    </div>
+                </div>
+
+                <!-- Icon Picker with Upload Button & Circle Preview -->
+                <div class="icon-picker-area">
+                    <label class="picker-label">图标</label>
+                    <div class="icon-grid-wrapper">
+                        <!-- Upload Button / Preview Circle -->
+                        <div class="upload-preview-box" title="上传图片">
+                            <!-- Using an emoji to simulate the uploaded image in circle -->
+                            <span style="font-size:20px;">🍎</span>
+                            <span class="upload-text">上传图片</span>
+                        </div>
+                        
+                        <!-- Matrix Grid -->
+                        <div class="icons-matrix">
+                            <div class="matrix-icon selected">🍎</div>
+                            <div class="matrix-icon">💎</div>
+                            <div class="matrix-icon">📜</div>
+                            <div class="matrix-icon">🔮</div>
+                            <div class="matrix-icon">🪄</div>
+                            <div class="matrix-icon">⚔️</div>
+                            <div class="matrix-icon">🛡️</div>
+                            <div class="matrix-icon">👑</div>
+                            
+                            <div class="matrix-icon">🪙</div>
+                            <div class="matrix-icon">🔑</div>
+                            <div class="matrix-icon">⚙️</div>
+                            <div class="matrix-icon">🏹</div>
+                            <div class="matrix-icon">🍄</div>
+                            <div class="matrix-icon">☀️</div>
+                            <div class="matrix-icon">🌿</div>
+                            <div class="matrix-icon">✨</div>
+                            
+                            <div class="matrix-icon">🌙</div>
+                            <div class="matrix-icon">📕</div>
+                            <div class="matrix-icon">🪞</div>
+                            <div class="matrix-icon">🌲</div>
+                            <div class="matrix-icon">🦉</div>
+                            <div class="matrix-icon">🌙</div>
+                            <div class="matrix-icon">⚡</div>
+                            <div class="matrix-icon">🔥</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Item 2 (Collapsed look) -->
+            <div class="res-item" style="opacity: 0.8;">
+                 <div class="res-item-header">
+                    <div class="res-item-title">≡ 第 2 项</div>
+                    <div class="res-actions">
+                        <span class="icon-action">↑</span>
+                        <span class="icon-action">↓</span>
+                        <span class="icon-delete">🗑</span>
+                    </div>
+                </div>
+                <div style="display:flex; gap:10px; margin-top:10px;">
+                    <button class="btn-sm" style="flex:1; font-size:11px;">📋 复制末项</button>
+                    <button class="btn-sm" style="flex:1; font-size:11px;">🗑 清空全部</button>
+                </div>
+            </div>
+            
+            <!-- Scale Control -->
+            <div class="scale-control">
+                <span style="font-size:12px; font-weight:600;">◎ 卡片缩放</span>
+                <span style="font-size:10px; color:#999; margin-left:auto;">预览大小（导出尺寸不变）</span>
+            </div>
+            <div class="scale-options" style="justify-content:center; margin-top:-10px; margin-bottom:10px;">
+                <span class="scale-opt">紧凑</span>
+                <span class="scale-opt">小</span>
+                <span class="scale-opt active">标准</span>
+                <span class="scale-opt">大</span>
+                <span class="scale-opt">超大</span>
+            </div>
+
+        </div>
+    </aside>
+
+    <!-- Right Preview -->
+    <section class="preview-panel">
+        <div class="preview-label">
+            <span>✦</span> 实时预览
+            <span style="font-size:11px; font-weight:normal; color:#aaa;">· 所见即所得</span>
+        </div>
+
+        <article class="preview-card">
+            <div class="stars"></div>
+            
+            <div class="pc-header">
+                <div class="pc-logo-row">
+                    <span>洛克</span><span>🌙</span>
+                </div>
+                <h2 class="pc-title">远行商人今<br>日资源</h2>
+                <div class="pc-date-badge">⏰ 今日时间 08:00-20:00</div>
+                <div class="pc-subtitle">2026年8月8日 · 周六</div>
+            </div>
+
+            <div class="pc-body">
+                <div style="text-align:center; font-weight:bold; color:#5d4e37; margin-bottom:10px; letter-spacing:2px;">— 今日资源 —</div>
+                
+                <div class="pc-resource-list">
+                    <!-- Item 1 -->
+                    <div class="pc-res-item">
+                        <div class="pc-res-left">
+                            <div class="pc-icon-circle">
+                                <img src="https://via.placeholder.com/30/ff6b6b/ffffff?text=🍎" alt="icon">
+                            </div>
+                            <div class="pc-info">
+                                <span class="pc-cat">资源一</span>
+                                <span class="pc-name">魔力果</span>
+                            </div>
+                        </div>
+                        <div class="pc-amount">
+                            6000<span class="pc-unit">个</span>
+                        </div>
+                    </div>
+
+                    <!-- Item 2 -->
+                    <div class="pc-res-item">
+                        <div class="pc-res-left">
+                            <div class="pc-icon-circle">
+                                <img src="https://via.placeholder.com/30/4facfe/ffffff?text=💎" alt="icon">
+                            </div>
+                            <div class="pc-info">
+                                <span class="pc-cat">资源二</span>
+                                <span class="pc-name">蓝晶碧玺</span>
+                            </div>
+                        </div>
+                        <div class="pc-amount">
+                            1000<span class="pc-unit">颗</span>
+                        </div>
+                    </div>
+
+                    <!-- Item 3 -->
+                    <div class="pc-res-item">
+                        <div class="pc-res-left">
+                            <div class="pc-icon-circle">
+                                <img src="https://via.placeholder.com/30/f6d365/ffffff?text=🥜" alt="icon">
+                            </div>
+                            <div class="pc-info">
+                                <span class="pc-cat">资源三</span>
+                                <span class="pc-name">残缺卷轴</span>
+                            </div>
+                        </div>
+                        <div class="pc-amount">
+                            3/4<span class="pc-unit">轮</span>
+                        </div>
+                    </div>
+
+                    <!-- Item 4 -->
+                    <div class="pc-res-item">
+                        <div class="pc-res-left">
+                            <div class="pc-icon-circle">
+                                <img src="https://via.placeholder.com/30/fbc2eb/ffffff?text=🌟" alt="icon">
+                            </div>
+                            <div class="pc-info">
+                                <span class="pc-cat">资源四</span>
+                                <span class="pc-name">星辰碎片</span>
+                            </div>
+                        </div>
+                        <div class="pc-amount">
+                            120<span class="pc-unit">枚</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Character Art Simulation -->
+            <div class="css-avatar">
+               <!-- Simple SVG illustration representing the character sitting -->
+               <svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
+                   <defs>
+                       <linearGradient id="chairGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                           <stop offset="0%" style="stop-color:#d4af37;stop-opacity:1" />
+                           <stop offset="100%" style="stop-color:#aa8020;stop-opacity:1" />
+                       </linearGradient>
+                   </defs>
+                   <!-- Chair Back -->
+                   <path d="M20,40 Q10,80 20,110 L80,110 Q90,80 80,40 Z" fill="url(#chairGrad)" stroke="#5d4400" stroke-width="2"/>
+                   <!-- Character Body -->
+                   <ellipse cx="50" cy="85" rx="22" ry="25" fill="#4a90e2" />
+                   <!-- Head -->
+                   <circle cx="50" cy="55" r="18" fill="#ffccaa" />
+                   <!-- Hat -->
+                   <path d="M25,50 Q50,20 75,50 L75,55 L25,55 Z" fill="#3f51b5" />
+                   <ellipse cx="50" cy="52" rx="28" ry="6" fill="#303f9f" />
+                   <!-- Face details -->
+                   <circle cx="44" cy="54" r="2" fill="#333" />
+                   <circle cx="56" cy="54" r="2" fill="#333" />
+                   <path d="M46,62 Q50,66 54,62" fill="none" stroke="#d84315" stroke-width="2" stroke-linecap="round"/>
+               </svg>
+            </div>
+
+            <div class="pc-footer">
+                <div class="pc-footer-text">
+                    <strong>建议反馈</strong><br>
+                    写下你的建议，提交后将帮助<br>我们优化体验
+                </div>
+                <button class="pc-submit-btn">提 交</button>
+            </div>
+        </article>
+
+        <div class="bottom-actions">
+            <button class="action-btn primary">⬇ 一键导出图片</button>
+            <button class="action-btn">📋 复制到剪贴板</button>
+        </div>
+        <p class="footer-note">
+            导出为 880×1320 高清 PNG，可直接分享至洛克王国社区、贴吧、QQ群等平台。配置已自动保存到本地，刷新不丢失。
+        </p>
+    </section>
+</main>
+
+<div class="floating-nav">N</div>
+
+<footer style="text-align:center; padding: 20px; color:#999; font-size:11px; border-top:1px solid rgba(0,0,0,0.05);">
+    ✦ CSS Grid 布局 · html2canvas-pro 导出 · localStorage 持久化 · 复古魔法风 &nbsp;&nbsp;&nbsp;&nbsp; © 洛克王国远行商人资源生成器 · 仅供学习分享
+</footer>
+
+</body>
+</html>
+```
