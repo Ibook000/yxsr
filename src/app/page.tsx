@@ -139,35 +139,68 @@ export default function Home() {
     // handleSyncOnline 依赖 syncing/data 等，仅作初始化用，不放入依赖
   }, [hydrated]);
 
+  // 服务端导出：POST 数据给 /api/export，由 Playwright 无头浏览器渲染截图
+  const exportViaServer = async (): Promise<Blob> => {
+    const res = await fetch("/api/export?scale=2", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const json = await res.json().catch(() => null);
+      throw new Error(json?.error || `服务端返回 ${res.status}`);
+    }
+    return res.blob();
+  };
+
+  // 前端导出（兜底）：html2canvas-pro 截图
+  const exportViaClient = async (): Promise<Blob> => {
+    if (!cardRef.current) throw new Error("卡片未就绪");
+    await waitForImages(cardRef.current);
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    const canvas = await html2canvas(cardRef.current, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: null,
+      logging: false,
+      width: 440,
+      height: 660,
+      windowWidth: 440,
+      windowHeight: 660,
+    });
+    return new Promise((resolve, reject) =>
+      canvas.toBlob(
+        (blob) => (blob ? resolve(blob) : reject(new Error("生成图片失败"))),
+        "image/png"
+      )
+    );
+  };
+
   const handleExport = async () => {
-    if (!cardRef.current || exporting) return;
+    if (exporting) return;
     setExporting(true);
     const tid = toast.loading("正在施法生成图片…");
     try {
-      // 等待所有图片加载完成（商人素材 + 用户上传的图标）
-      await waitForImages(cardRef.current);
-      await new Promise((r) => requestAnimationFrame(() => r(null)));
+      let blob: Blob;
+      try {
+        // 优先服务端导出（真实浏览器渲染，质量最高）
+        blob = await exportViaServer();
+      } catch (serverErr) {
+        console.warn("服务端导出不可用，回退到前端导出:", serverErr);
+        toast.loading("服务端导出不可用，使用前端导出…", { id: tid });
+        blob = await exportViaClient();
+      }
 
-      const canvas = await html2canvas(cardRef.current, {
-        scale: 2,
-        useCORS: true,
-        allowTaint: true,
-        backgroundColor: null,
-        logging: false,
-        width: 440,
-        height: 660,
-        windowWidth: 440,
-        windowHeight: 660,
-      });
-
-      const dataUrl = canvas.toDataURL("image/png");
+      const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       const safeName = data.dateLabel.replace(/[\\/:*?"<>|]/g, "_").slice(0, 40) || "远行商人";
       link.download = `远行商人_${safeName}.png`;
-      link.href = dataUrl;
+      link.href = url;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      URL.revokeObjectURL(url);
 
       toast.success("导出成功！图片已保存到下载文件夹", { id: tid });
     } catch (e) {
@@ -185,43 +218,29 @@ export default function Home() {
   };
 
   const handleCopy = async () => {
-    if (!cardRef.current || exporting) return;
+    if (exporting) return;
     setExporting(true);
     const tid = toast.loading("正在复制到剪贴板…");
     try {
-      await waitForImages(cardRef.current);
-      await new Promise((r) => requestAnimationFrame(() => r(null)));
-      const canvas = await html2canvas(cardRef.current, {
-        scale: 2,
-        useCORS: true,
-        allowTaint: true,
-        backgroundColor: null,
-        logging: false,
-        width: 440,
-        height: 660,
-        windowWidth: 440,
-        windowHeight: 660,
-      });
-      canvas.toBlob(async (blob) => {
-        if (!blob) {
-          toast.error("复制失败", { id: tid });
-          setExporting(false);
-          return;
-        }
-        try {
-          await navigator.clipboard.write([
-            new ClipboardItem({ "image/png": blob }),
-          ]);
-          toast.success("已复制到剪贴板，可直接粘贴到社区", { id: tid });
-        } catch {
-          toast.error("浏览器不支持复制图片，请使用下载按钮", { id: tid });
-        } finally {
-          setExporting(false);
-        }
-      }, "image/png");
+      let blob: Blob;
+      try {
+        blob = await exportViaServer();
+      } catch (serverErr) {
+        console.warn("服务端导出不可用，回退到前端导出:", serverErr);
+        blob = await exportViaClient();
+      }
+      try {
+        await navigator.clipboard.write([
+          new ClipboardItem({ "image/png": blob }),
+        ]);
+        toast.success("已复制到剪贴板，可直接粘贴到社区", { id: tid });
+      } catch {
+        toast.error("浏览器不支持复制图片，请使用下载按钮", { id: tid });
+      }
     } catch (e) {
       console.error(e);
       toast.error("复制失败，请重试", { id: tid });
+    } finally {
       setExporting(false);
     }
   };

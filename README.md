@@ -9,7 +9,9 @@
 - 🎨 **6 套资源模板预设**：日常资源 / 周末特惠 / 节日限定 / 战斗补给 / 魔法材料 / 空白模板，一键加载
 - 🔍 **5 档卡片缩放**：紧凑 0.8 / 小 0.9 / 标准 1.0 / 大 1.1 / 超大 1.2（仅影响预览，导出尺寸恒定）
 - 💾 **localStorage 自动持久化**：编辑内容防抖 500ms 自动保存，刷新不丢失
-- 🖼️ **一键导出高清 PNG**：html2canvas-pro 渲染，2x 缩放输出 880×1320 RGBA
+- 🖼️ **一键导出高清 PNG**：2x 缩放输出 880×1320 RGBA
+  - **服务端导出（默认）**：`POST /api/export`，Playwright 无头 Chromium 真实渲染截图，字体 / emoji / 渐变渲染完美
+  - **前端导出（兜底）**：服务端不可用时自动回退 html2canvas-pro
 - 📋 **复制到剪贴板**：直接粘贴到聊天 / 社区
 - 🌌 **复古魔法视觉**：夜空渐变、星月、飘浮魔法光球、金色缎带、四角金色花纹、羊皮纸纹理面板
 - 📱 **响应式布局**：移动端自动缩放卡片
@@ -18,7 +20,8 @@
 
 - **框架**：Next.js 16（App Router）+ React 19 + TypeScript
 - **样式**：Tailwind CSS 4 + shadcn/ui（Radix UI）
-- **导出**：html2canvas-pro（兼容 Tailwind v4 的 oklch/lab 颜色函数）
+- **服务端导出**：Playwright（无头 Chromium 截图）
+- **前端导出**：html2canvas-pro（兼容 Tailwind v4 的 oklch/lab 颜色函数）
 - **数据库**：Prisma（可选，当前页面为纯前端工具）
 - **包管理**：Bun
 
@@ -27,6 +30,12 @@
 ```bash
 # 安装依赖
 bun install
+
+# 安装 Playwright Chromium（服务端导出需要）
+bunx playwright install chromium --with-deps
+
+# Linux 服务器建议安装中文字体与 emoji 字体（否则服务端截图中文/emoji 会异常）
+# Debian/Ubuntu: apt-get install fonts-noto-cjk fonts-noto-color-emoji
 
 # 初始化数据库（可选）
 bun run db:push
@@ -55,7 +64,9 @@ bun run dev
 │   ├── app/                  # Next.js App Router 页面
 │   │   ├── page.tsx          # 主页面（编辑器 + 预览双栏布局）
 │   │   ├── layout.tsx        # 根布局
-│   │   └── globals.css       # 全局样式 + 商人卡片样式
+│   │   ├── globals.css       # 全局样式 + 商人卡片样式
+│   │   ├── api/export/       # 服务端导出 API（Playwright 截图）
+│   │   └── export/render/    # 导出专用渲染页（仅卡片，供截图）
 │   ├── components/
 │   │   ├── merchant/         # 业务组件
 │   │   │   ├── merchant-card.tsx   # 卡片预览组件
@@ -83,9 +94,26 @@ DATABASE_URL="file:./db/custom.db"   # Prisma 数据库连接（可选）
 
 ## 📝 实现要点
 
-- **html2canvas-pro**：替代原版 html2canvas，解决 Tailwind v4 `oklch/lab` 颜色函数无法解析的问题
+- **服务端导出**：`/api/export` 复用单例 Chromium 实例，访问 `/export/render` 渲染页，通过 `window.__setCardData()` 注入数据、`window.__CARD_READY` 信号确认图片加载完成后，对 `.merchant-card` 元素截图；支持 `?scale=1|2|3` 与自定义文件名
+- **渲染页**：禁用所有动画/过渡，保证截图画面确定；与主页共用确定性的星星/魔法尘生成器
+- **html2canvas-pro（兜底）**：替代原版 html2canvas，解决 Tailwind v4 `oklch/lab` 颜色函数无法解析的问题
 - **卡片导出**：使用真实 `border` + `inset box-shadow`（而非外层 box-shadow），确保导出时金边不被裁剪；星星 / 魔法尘位置使用确定性伪随机生成，保证每次导出分布一致美观
 - **导出尺寸**：始终为 440×660 卡片 ×2 缩放 = 880×1320，与预览缩放档位无关
+
+## 🔌 导出 API
+
+```bash
+curl -X POST 'http://localhost:3000/api/export?scale=2&name=我的资源卡片' \
+  -H 'Content-Type: application/json' \
+  -d '{"brand":"洛克王国","title":"远行商人今日资源","dateLabel":"2026年8月9日",...,"resources":[...]}' \
+  -o card.png
+```
+
+| 参数 | 说明 |
+| --- | --- |
+| `scale` | 导出倍率：`1` / `2`（默认）/ `3` |
+| `name` | 下载文件名（可选，默认按日期生成） |
+| body | `MerchantData` JSON（见 `src/lib/merchant-data.ts`） |
 
 ## 🗺 后续规划
 
