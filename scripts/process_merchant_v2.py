@@ -7,9 +7,18 @@
 """
 from PIL import Image, ImageFilter
 import numpy as np
+import os
+import sys
 
-SRC = "/home/z/my-project/upload/微信图片_20260808190707_464_14.jpg-rmbg_副本.png"
-OUT = "/home/z/my-project/public/merchant.png"
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.environ.get(
+    "MERCHANT_SRC",
+    sys.argv[1] if len(sys.argv) > 1 else os.path.join(PROJECT_ROOT, "upload/微信图片_20260808190707_464_14.jpg-rmbg_副本.png"),
+)
+OUT = os.environ.get(
+    "MERCHANT_OUT",
+    sys.argv[2] if len(sys.argv) > 2 else os.path.join(PROJECT_ROOT, "public/merchant.png"),
+)
 
 img = Image.open(SRC).convert("RGBA")
 print(f"Loaded: {img.size}")

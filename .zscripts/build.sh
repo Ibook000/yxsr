@@ -9,8 +9,8 @@ set -e
 # 使用 $0 获取脚本路径（兼容 sh 和 bash）
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
-# Next.js 项目路径
-NEXTJS_PROJECT_DIR="/home/z/my-project"
+# Next.js 项目路径（动态推导，兼容任意克隆路径；若显式指定则优先使用）
+NEXTJS_PROJECT_DIR="${NEXTJS_PROJECT_DIR:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 
 # 检查 Next.js 项目目录是否存在
 if [ ! -d "$NEXTJS_PROJECT_DIR" ]; then
@@ -157,6 +157,28 @@ fi
 echo "  - 复制 start.sh 到 $BUILD_DIR"
 cp "$SCRIPT_DIR/start.sh" "$BUILD_DIR/start.sh"
 chmod +x "$BUILD_DIR/start.sh"
+
+# 安装 Playwright Chromium 浏览器到构建产物（服务端导出 /api/export 必需）。
+# 将浏览器二进制放入部署包内，运行时通过 PLAYWRIGHT_BROWSERS_PATH 指向它，
+# 避免生产容器找不到浏览器。
+echo "🌐 安装 Playwright Chromium 到构建产物..."
+export PLAYWRIGHT_BROWSERS_PATH="$BUILD_DIR/ms-playwright"
+if command -v bun >/dev/null 2>&1 && [ -f "package.json" ]; then
+    if bunx playwright install chromium --with-deps 2>/dev/null; then
+        echo "✅ Playwright Chromium（含系统依赖）安装完成"
+    else
+        echo "⚠️  --with-deps 安装系统依赖失败，重试（仅安装浏览器二进制）..."
+        bunx playwright install chromium || echo "⚠️  浏览器二进制安装失败，请检查网络/镜像配置"
+    fi
+    if [ -d "$PLAYWRIGHT_BROWSERS_PATH" ]; then
+        echo "✅ 浏览器已就绪: $PLAYWRIGHT_BROWSERS_PATH"
+        du -sh "$PLAYWRIGHT_BROWSERS_PATH" || true
+    else
+        echo "❌ Playwright 浏览器目录不存在，服务端导出将在生产环境不可用（前端会自动回退 html2canvas）"
+    fi
+else
+    echo "⚠️  未找到 bun/package.json，跳过 Playwright 浏览器安装"
+fi
 
 # 打包到 $BUILD_DIR.tar.gz
 PACKAGE_FILE="${BUILD_DIR}.tar.gz"

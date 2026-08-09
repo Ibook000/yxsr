@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -303,7 +304,7 @@ export function EditorPanel({ data, onChange, scale, onScaleChange, saved }: Pro
                           const file = e.target.files?.[0];
                           if (!file) return;
                           if (file.size > 2 * 1024 * 1024) {
-                            alert("图片不能超过 2MB，请压缩后再上传");
+                            toast.error("图片不能超过 2MB，请压缩后再上传");
                             return;
                           }
                           const reader = new FileReader();

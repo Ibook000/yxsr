@@ -8,9 +8,10 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   /* config options here */
   typescript: {
-    ignoreBuildErrors: true,
+    // 构建期拦截 TS 类型错误，避免把坏代码发布到生产
+    ignoreBuildErrors: false,
   },
-  reactStrictMode: false,
+  reactStrictMode: true,
 };
 
 export default nextConfig;

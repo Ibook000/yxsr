@@ -27,6 +27,8 @@
 
 ## 🚀 快速开始
 
+> 📖 完整部署说明见 **[DEPLOYMENT.md](./DEPLOYMENT.md)**（本地 / 服务器 / Docker / CNB FC）。
+
 ```bash
 # 安装依赖
 bun install
@@ -90,7 +92,12 @@ bun run dev
 
 ```bash
 DATABASE_URL="file:./db/custom.db"   # Prisma 数据库连接（可选）
+EXPORT_BASE_URL="https://your-domain.com"  # 服务端导出时 Playwright 访问的本服务公网地址（可选）
+PLAYWRIGHT_BROWSERS_PATH="/app/ms-playwright"  # Playwright 浏览器目录（部署脚本已自动处理，可选）
+PORT=3000                            # 服务端口（默认 3000）
 ```
+
+> 🔒 **SSRF 防护**：`/api/export` 对 Host 头做了白名单校验（`localhost` / `127.0.0.1` / `*.cnb.cool`），其余情况自动回退到本机回环地址，防止被恶意 Host 头探测内网。部署在自有域名下时，建议显式配置 `EXPORT_BASE_URL` 为你的公网地址。
 
 ## 📝 实现要点
 

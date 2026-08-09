@@ -10,6 +10,21 @@ export const dynamic = "force-dynamic";
 
 // 复用浏览器实例，避免每次请求都启动 Chromium（首次启动约 1-2s）
 let browserPromise: Promise<Browser> | null = null;
+// 空闲自动关闭：避免单例 Browser 长期驻留导致的内存泄漏
+const BROWSER_IDLE_MS = 5 * 60 * 1000; // 5 分钟无请求则关闭
+let idleTimer: ReturnType<typeof setTimeout> | null = null;
+
+function scheduleBrowserIdleClose(browser: Browser) {
+  if (idleTimer) clearTimeout(idleTimer);
+  idleTimer = setTimeout(async () => {
+    idleTimer = null;
+    if (browserPromise && browser.isConnected()) {
+      console.log("[/api/export] 浏览器空闲超时，关闭实例以释放资源");
+      await browser.close().catch(() => {});
+    }
+    browserPromise = null;
+  }, BROWSER_IDLE_MS);
+}
 
 function getBrowser(): Promise<Browser> {
   if (!browserPromise) {
@@ -23,22 +38,62 @@ function getBrowser(): Promise<Browser> {
       ],
     });
     // 浏览器进程意外退出时允许下次重建
-    browserPromise.then((b) =>
+    browserPromise.then((b) => {
+      scheduleBrowserIdleClose(b);
       b.on("disconnected", () => {
         browserPromise = null;
-      })
-    );
+      });
+    });
     browserPromise.catch(() => {
       browserPromise = null;
     });
   }
+  // 每次调用都顺延空闲计时器
+  browserPromise.then((b) => {
+    if (b.isConnected()) scheduleBrowserIdleClose(b);
+  });
   return browserPromise;
 }
 
+/**
+ * 生成 Playwright 访问渲染页的 Base URL。
+ * 安全策略：
+ *  1. 优先使用显式配置的 EXPORT_BASE_URL（部署方白名单，可信）；
+ *  2. 其次允许本服务可信域名/本机回环地址（Host 头白名单）；
+ *  3. 其余一律回退到本机回环地址，避免被恶意 Host 头用来探测内网（SSRF）。
+ */
+const ALLOWED_EXPORT_HOSTS = [
+  /^localhost(?::\d+)?$/i,
+  /^127\.0\.0\.1(?::\d+)?$/,
+  /^[a-z0-9.-]+\.cnb\.cool(?::\d+)?$/i,
+];
+
+function isAllowedHost(host: string): boolean {
+  return ALLOWED_EXPORT_HOSTS.some((re) => re.test(host));
+}
+
 function getBaseUrl(req: NextRequest): string {
-  if (process.env.EXPORT_BASE_URL) return process.env.EXPORT_BASE_URL;
-  const host = req.headers.get("host") || `127.0.0.1:${process.env.PORT || 3000}`;
-  return `http://${host}`;
+  if (process.env.EXPORT_BASE_URL) {
+    // 校验显式配置必须是 http(s) 地址，避免被写成 file:// 等危险协议
+    try {
+      const u = new URL(process.env.EXPORT_BASE_URL);
+      if (u.protocol === "http:" || u.protocol === "https:") {
+        return u.origin;
+      }
+    } catch {
+      /* fallthrough */
+    }
+    console.warn(
+      "[/api/export] EXPORT_BASE_URL 配置无效，回退到本机回环地址:",
+      process.env.EXPORT_BASE_URL
+    );
+  }
+  const port = process.env.PORT || 3000;
+  const host = req.headers.get("host") || "";
+  if (host && isAllowedHost(host)) {
+    return `http://${host}`;
+  }
+  return `http://127.0.0.1:${port}`;
 }
 
 export async function POST(req: NextRequest) {
@@ -65,11 +120,21 @@ export async function POST(req: NextRequest) {
     });
     await page.waitForSelector(".merchant-card", { timeout: 60_000 });
 
-    // 注入用户数据并等待渲染完成
-    await page.evaluate((d) => window.__setCardData?.(d), data);
+    // 注入用户数据：等待注入接口就绪后调用，并校验注入结果，避免竞态导致导出默认卡片
+    await page.waitForFunction(
+      () => typeof window.__setCardData === "function",
+      null,
+      { timeout: 15_000 }
+    );
+    await page.evaluate((d) => window.__setCardData!(d), data);
     await page.waitForFunction(() => window.__CARD_READY === true, null, {
       timeout: 15_000,
     });
+    // 二次校验：注入后页面确实收到了数据（防止静默失败仍导出默认卡片）
+    const injected = await page.evaluate(() => window.__CARD_DATA_SNAPSHOT);
+    if (injected && injected !== JSON.stringify(data)) {
+      throw new Error("数据注入校验不一致，已中止导出以避免输出错误卡片");
+    }
 
     const card = page.locator(".merchant-card");
     const buffer = await card.screenshot({ type: "png" });

@@ -56,6 +56,16 @@ ls -lah
 DEFAULT_PACKAGED_DB_PATH="/app/db/custom.db"
 DEFAULT_PACKAGED_DATABASE_URL="file:$DEFAULT_PACKAGED_DB_PATH"
 
+# Playwright 浏览器：指向部署包内的浏览器目录（build.sh 已安装到产物）
+DEFAULT_PLAYWRIGHT_BROWSERS_PATH="/app/ms-playwright"
+export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-$DEFAULT_PLAYWRIGHT_BROWSERS_PATH}"
+if [ -d "$PLAYWRIGHT_BROWSERS_PATH" ]; then
+    echo "🌐 Playwright 浏览器目录: $PLAYWRIGHT_BROWSERS_PATH"
+else
+    echo "⚠️  未找到 Playwright 浏览器目录 $PLAYWRIGHT_BROWSERS_PATH"
+    echo "   服务端导出 (/api/export) 将不可用，前端会自动回退 html2canvas 导出。"
+fi
+
 # Python 依赖在构建阶段安装进部署产物，不复用 Sandbox 的 /home/z/.venv。
 # Next.js 及其启动的子进程都会继承这组路径。
 if [ -d "/app/python-runtime/site-packages" ]; then
