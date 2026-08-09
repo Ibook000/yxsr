@@ -26,9 +26,11 @@
 
 - 💾 **localStorage 自动持久化**：编辑内容（含上传图标、缩放档位）防抖 500ms 自动保存，刷新不丢失
 - 🖼️ **一键导出高清 PNG**：2x 缩放输出 880×1320 RGBA
-  - **服务端导出（默认）**：`POST /api/export`，Playwright 无头 Chromium 真实渲染截图，字体 / emoji / 渐变渲染完美，支持 `?scale=1|2|3` 与自定义文件名
-  - **前端导出（兜底）**：服务端不可用时自动回退 html2canvas-pro
+  - **纯前端导出（默认主路径）**：离屏 iframe + html-to-image，SVG 矢量序列化，动画已冻结画面确定，字体 / emoji / 渐变由浏览器原生渲染，**不依赖服务器**，质量与 Playwright 服务端截图高度一致
+  - **服务端导出（兜底）**：前端失败时自动回退 `POST /api/export`，Playwright 无头 Chromium 真实渲染截图，支持 `?scale=1|2|3` 与自定义文件名
 - 📋 **复制到剪贴板**：直接粘贴到聊天 / 社区
+
+> 🎯 **导出策略**：默认纯前端导出（离线可用、零服务器开销）；仅在浏览器不支持 SVG 序列化等极端情况回退到 Playwright。
 
 ### 🎇 复古魔法视觉
 
@@ -42,8 +44,8 @@
 
 - **框架**：Next.js 16（App Router）+ React 19 + TypeScript
 - **样式**：Tailwind CSS 4 + shadcn/ui（Radix UI）
-- **服务端导出**：Playwright（无头 Chromium 截图，单例浏览器 + 5 分钟空闲自动关闭）
-- **前端导出**：html2canvas-pro（兼容 Tailwind v4 的 oklch/lab 颜色函数）
+- **纯前端导出**：html-to-image（SVG 矢量序列化，离屏 iframe 渲染，动画冻结）
+- **服务端导出**：Playwright（无头 Chromium 截图，单例浏览器 + 5 分钟空闲自动关闭，作为前端导出的兜底）
 - **数据库**：Prisma + SQLite（可选，当前页面为纯前端工具）
 - **包管理**：Bun
 
@@ -125,9 +127,9 @@ PORT=3000                            # 服务端口（默认 3000）
 
 ## 📝 实现要点
 
-- **服务端导出**：`/api/export` 复用单例 Chromium 实例（5 分钟空闲自动关闭），访问 `/export/render` 渲染页，通过 `window.__setCardData()` 注入数据、`window.__CARD_READY` 信号确认图片加载完成后，对 `.merchant-card` 元素截图；注入前后通过 `__CARD_DATA_SNAPSHOT` 二次校验，杜绝"导出默认卡片"竞态
+- **纯前端导出（默认）**：`src/lib/export-card.ts` 在离屏 iframe 中克隆卡片 → 注入全量样式 → 冻结动画 → 用 html-to-image 序列化为 SVG（矢量，含内嵌图片）→ 浏览器原生栅格化到 Canvas → PNG；导出过程不触碰页面真实 DOM，用户无感知，且支持失败自动重试 + 透明像素校验
+- **服务端导出（兜底）**：`/api/export` 复用单例 Chromium 实例（5 分钟空闲自动关闭），访问 `/export/render` 渲染页，通过 `window.__setCardData()` 注入数据、`window.__CARD_READY` 信号确认图片加载完成后，对 `.merchant-card` 元素截图；注入前后通过 `__CARD_DATA_SNAPSHOT` 二次校验，杜绝"导出默认卡片"竞态
 - **渲染页**：禁用所有动画/过渡，保证截图画面确定；与主页共用确定性的星星/魔法尘生成器
-- **html2canvas-pro（兜底）**：替代原版 html2canvas，解决 Tailwind v4 `oklch/lab` 颜色函数无法解析的问题
 - **卡片导出**：使用真实 `border` + `inset box-shadow`（而非外层 box-shadow），确保导出时金边不被裁剪；星星 / 魔法尘位置使用确定性伪随机生成，保证每次导出分布一致美观
 - **hydration 稳定性**：星星/光球/魔法尘位置用 `toFixed(2)` 预格式化字符串，彻底规避 SSR/CSR 浮点序列化不一致；`hydrated` 守卫避免用默认值覆盖 localStorage 存档
 - **导出尺寸**：始终为 440×660 卡片 ×2 缩放 = 880×1320，与预览缩放档位无关

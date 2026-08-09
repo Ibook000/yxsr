@@ -174,7 +174,7 @@ if command -v bun >/dev/null 2>&1 && [ -f "package.json" ]; then
         echo "✅ 浏览器已就绪: $PLAYWRIGHT_BROWSERS_PATH"
         du -sh "$PLAYWRIGHT_BROWSERS_PATH" || true
     else
-        echo "❌ Playwright 浏览器目录不存在，服务端导出将在生产环境不可用（前端会自动回退 html2canvas）"
+        echo "❌ Playwright 浏览器目录不存在，服务端导出（兜底）将在生产环境不可用（前端导出为主路径，不受影响）"
     fi
 else
     echo "⚠️  未找到 bun/package.json，跳过 Playwright 浏览器安装"

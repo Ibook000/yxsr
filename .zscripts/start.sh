@@ -63,7 +63,7 @@ if [ -d "$PLAYWRIGHT_BROWSERS_PATH" ]; then
     echo "🌐 Playwright 浏览器目录: $PLAYWRIGHT_BROWSERS_PATH"
 else
     echo "⚠️  未找到 Playwright 浏览器目录 $PLAYWRIGHT_BROWSERS_PATH"
-    echo "   服务端导出 (/api/export) 将不可用，前端会自动回退 html2canvas 导出。"
+    echo "   服务端导出（兜底）将不可用，纯前端导出不受影响。"
 fi
 
 # Python 依赖在构建阶段安装进部署产物，不复用 Sandbox 的 /home/z/.venv。
