@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { chromium, type Browser } from "playwright";
+import { chromium, type Browser, type Page } from "playwright";
 
 // 服务端导出：用 Playwright 无头 Chromium 真实渲染卡片并截图，质量最高
 // POST /api/export?name=<文件名>&scale=<1|2|3>  body: MerchantData JSON
@@ -97,7 +97,7 @@ function getBaseUrl(req: NextRequest): string {
 }
 
 export async function POST(req: NextRequest) {
-  let page = null;
+  let page: Page | null = null;
   try {
     const data = await req.json();
     if (!data || !Array.isArray(data.resources)) {
