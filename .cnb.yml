@@ -11,6 +11,26 @@
     volumes:
       - node_modules            # 缓存 node_modules，加速后续构建
 
+# ── 依赖安装：对 bun install 做大 tarball 下载失败自动重试容错 ──
+.install-deps: &install-deps
+  name: install-deps
+  script: |
+    # bun install 下载 next 等大体积 tarball（30MB+）偶发流式中断
+    # （Fail extracting tarball for "next"），重试最多 4 次，失败清缓存重装
+    for i in 1 2 3 4; do
+      echo "📦 bun install (attempt $i/4)..."
+      if bun install; then
+        echo "✅ 依赖安装成功"
+        exit 0
+      fi
+      echo "⚠️  第 $i 次 bun install 失败，稍后重试..."
+      sleep 5
+    done
+    echo "❌ 重试 4 次后 bun install 仍失败，清空缓存重装一次..."
+    rm -rf node_modules
+    bun install --no-cache
+    echo "✅ 清缓存重装成功"
+
 # ── main 分支推送：完整构建并打包部署产物 ─────────────
 main:
   push:
@@ -26,9 +46,7 @@ main:
         - prisma/**
         - Caddyfile
       stages:
-        - name: install-deps
-          script: |
-            bun install
+        - <<: *install-deps
         - name: build-and-package
           timeout: 40m          # Next 构建 + Playwright Chromium 安装耗时较长
           script: |
@@ -48,9 +66,7 @@ main:
     - name: pr-check
       <<: *bun-env
       stages:
-        - name: install-deps
-          script: |
-            bun install
+        - <<: *install-deps
         - name: lint
           timeout: 10m
           script: |
