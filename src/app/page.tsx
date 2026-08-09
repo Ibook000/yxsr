@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { exportCardAsBlob } from "@/lib/export-card";
+import { exportCardAsBlobs } from "@/lib/export-card";
 import { MerchantCard } from "@/components/merchant/merchant-card";
 import { EditorPanel } from "@/components/merchant/editor-panel";
 import {
@@ -123,9 +123,10 @@ export default function Home() {
   }, [hydrated]);
 
   // 纯前端导出（默认主路径）：离屏 iframe + html-to-image，SVG 矢量序列化，画面与预览一致
-  const exportViaClient = async (): Promise<Blob> => {
+  // 资源过多时自动拆分为多张 PNG
+  const exportViaClient = async (): Promise<Blob[]> => {
     if (!cardRef.current) throw new Error("卡片未就绪");
-    return exportCardAsBlob({ pixelRatio: 2 });
+    return exportCardAsBlobs({ pixelRatio: 2 });
   };
 
   // 服务端导出（兜底）：POST 数据给 /api/export，由 Playwright 无头浏览器渲染截图
@@ -147,27 +148,45 @@ export default function Home() {
     setExporting(true);
     const tid = toast.loading("正在施法生成图片…");
     try {
-      let blob: Blob;
+      let blobs: Blob[];
       try {
         // 优先纯前端导出：离屏渲染 + SVG 序列化，不依赖服务器，质量与预览所见一致
-        blob = await exportViaClient();
+        blobs = await exportViaClient();
       } catch (clientErr) {
         console.warn("前端导出失败，回退到服务端导出:", clientErr);
         toast.loading("前端导出失败，使用服务端导出…", { id: tid });
-        blob = await exportViaServer();
+        const blob = await exportViaServer();
+        blobs = [blob];
       }
 
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
       const safeName = data.dateLabel.replace(/[\\/:*?"<>|]/g, "_").slice(0, 40) || "远行商人";
-      link.download = `远行商人_${safeName}.png`;
-      link.href = url;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-
-      toast.success("导出成功！图片已保存到下载文件夹", { id: tid });
+      if (blobs.length === 1) {
+        // 单张导出：直接下载
+        const url = URL.createObjectURL(blobs[0]);
+        const link = document.createElement("a");
+        link.download = `远行商人_${safeName}.png`;
+        link.href = url;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        toast.success("导出成功！图片已保存到下载文件夹", { id: tid });
+      } else {
+        // 多张导出：依次下载
+        for (let i = 0; i < blobs.length; i++) {
+          const url = URL.createObjectURL(blobs[i]);
+          const link = document.createElement("a");
+          link.download = `远行商人_${safeName}_${i + 1}.png`;
+          link.href = url;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+          // 每次下载间隔 200ms，避免浏览器屏蔽批量下载
+          await new Promise((r) => setTimeout(r, 200));
+        }
+        toast.success(`导出成功！已下载 ${blobs.length} 张图片`, { id: tid });
+      }
     } catch (e) {
       console.error(e);
       toast.error("导出失败，请重试", { id: tid });
@@ -187,16 +206,22 @@ export default function Home() {
     setExporting(true);
     const tid = toast.loading("正在复制到剪贴板…");
     try {
-      let blob: Blob;
+      let blobs: Blob[];
       try {
-        blob = await exportViaClient();
+        blobs = await exportViaClient();
       } catch (clientErr) {
         console.warn("前端导出失败，回退到服务端导出:", clientErr);
-        blob = await exportViaServer();
+        const blob = await exportViaServer();
+        blobs = [blob];
+      }
+      if (blobs.length > 1) {
+        // 多张时无法同时复制，提示用户下载
+        toast.info("资源较多已拆分为多张图片，请使用下载按钮保存", { id: tid });
+        return;
       }
       try {
         await navigator.clipboard.write([
-          new ClipboardItem({ "image/png": blob }),
+          new ClipboardItem({ "image/png": blobs[0] }),
         ]);
         toast.success("已复制到剪贴板，可直接粘贴到社区", { id: tid });
       } catch {

@@ -28,30 +28,48 @@ function scheduleBrowserIdleClose(browser: Browser) {
 
 function getBrowser(): Promise<Browser> {
   if (!browserPromise) {
-    browserPromise = chromium.launch({
-      headless: true,
-      args: [
-        "--no-sandbox",
-        "--disable-dev-shm-usage",
-        "--force-color-profile=srgb",
-        "--font-render-hinting=none",
-      ],
-    });
-    // 浏览器进程意外退出时允许下次重建
-    browserPromise.then((b) => {
-      scheduleBrowserIdleClose(b);
-      b.on("disconnected", () => {
+    // 优先使用 Browserless 远端浏览器（Vercel serverless 无法起本地 Chromium）
+    // 连接远端真实 Chromium，截图质量与本地一致。未配置 token 时回退到本地 launch。
+    const token = process.env.BROWSERLESS_TOKEN;
+    if (token) {
+      console.log("[/api/export] 使用 Browserless 远端浏览器");
+      browserPromise = chromium.connectOverCDP(
+        `wss://chrome.browserless.io?token=${token}`
+      );
+      // Browserless 是远端服务，不需要本地空闲关闭
+      browserPromise.then((b) => {
+        b.on("disconnected", () => { browserPromise = null; });
+      });
+      browserPromise.catch(() => { browserPromise = null; });
+    } else {
+      console.log("[/api/export] 使用本地 Chromium");
+      browserPromise = chromium.launch({
+        headless: true,
+        args: [
+          "--no-sandbox",
+          "--disable-dev-shm-usage",
+          "--force-color-profile=srgb",
+          "--font-render-hinting=none",
+        ],
+      });
+      // 浏览器进程意外退出时允许下次重建
+      browserPromise.then((b) => {
+        scheduleBrowserIdleClose(b);
+        b.on("disconnected", () => {
+          browserPromise = null;
+        });
+      });
+      browserPromise.catch(() => {
         browserPromise = null;
       });
-    });
-    browserPromise.catch(() => {
-      browserPromise = null;
+    }
+  }
+  // 每次调用都顺延空闲计时器（仅本地浏览器需要）
+  if (!process.env.BROWSERLESS_TOKEN) {
+    browserPromise.then((b) => {
+      if (b.isConnected()) scheduleBrowserIdleClose(b);
     });
   }
-  // 每次调用都顺延空闲计时器
-  browserPromise.then((b) => {
-    if (b.isConnected()) scheduleBrowserIdleClose(b);
-  });
   return browserPromise;
 }
 
@@ -66,6 +84,7 @@ const ALLOWED_EXPORT_HOSTS = [
   /^localhost(?::\d+)?$/i,
   /^127\.0\.0\.1(?::\d+)?$/,
   /^[a-z0-9.-]+\.cnb\.cool(?::\d+)?$/i,
+  /^[a-z0-9.-]+\.vercel\.app(?::\d+)?$/i,
 ];
 
 function isAllowedHost(host: string): boolean {
@@ -87,6 +106,10 @@ function getBaseUrl(req: NextRequest): string {
       "[/api/export] EXPORT_BASE_URL 配置无效，回退到本机回环地址:",
       process.env.EXPORT_BASE_URL
     );
+  }
+  // Vercel 自动注入的部署 URL（Browserless 远端浏览器需要公网可达地址）
+  if (process.env.VERCEL_URL) {
+    return `https://${process.env.VERCEL_URL}`;
   }
   const port = process.env.PORT || 3000;
   const host = req.headers.get("host") || "";
