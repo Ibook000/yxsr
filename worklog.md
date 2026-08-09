@@ -266,3 +266,39 @@ Work Log:
 Stage Summary:
 - 修改文件：src/app/page.tsx（移除徽章+toast时间+Cloud导入+lastSync）、src/app/api/merchant/route.ts（feedbackText 改回中性）。
 - 数据来源不再对用户可见，同步功能保留（顶部「同步在线商品」按钮 + 30分钟定时任务）。
+
+---
+Task ID: 9
+Agent: CodeBuddy - 新功能
+Task: 纯前端图片导出方案（html2canvas 替换为 html-to-image SVG 矢量序列化）
+
+背景与目标：
+- 用户（ㅤibook）在 Issue #9 提出：想要「纯前端」的图片导出方案，并认为只有 Playwright 导出的图片才完美。
+- 此前实现：服务端 Playwright 截图为主路径（依赖服务器资源、需启动 Chromium），前端 html2canvas-pro 仅作兜底（不支持 mix-blend-mode / filter / backdrop-filter，动画画面不确定）。
+- 目标：纯前端导出达到「接近 Playwright」的高保真质量，Playwright 降级为兜底。
+
+方案设计（src/lib/export-card.ts）：
+1. 在离屏 iframe（opacity:0 + pointer-events:none + z-index:-1）中克隆 .merchant-card 节点；
+2. 把页面全部样式表（Tailwind + 卡片样式）注入 iframe，保证与预览渲染一致；
+3. 注入 `animation:none !important; transition:none !important` 冻结动画，让快照画面确定（与导出渲染页策略一致）；
+4. 等待 iframe 内图片加载完成（含商人素材、用户上传图标）；
+5. 用 html-to-image 的 toSvg 将卡片序列化为 SVG（矢量：四角花纹/渐变/内阴影/发光以矢量呈现，不依赖 Canvas 重绘算法），字体由 iframe 浏览器原生渲染（复用系统 CJK 字体），不重算排版不回退字体；
+6. 栅格化到 Canvas（pixelRatio=2 → 880×1320 RGBA），生成 PNG Blob；
+7. 增加透明像素校验（不透明区域占比 <50% 视为导出空白并报错）+ PNG 生成失败自动重试 3 次。
+
+改造 page.tsx：
+- exportViaClient 改为调用 exportCardAsBlob({ pixelRatio: 2 })（默认主路径）；
+- exportViaServer（Playwright）降级为兜底；handleExport / handleCopy 均为「前端优先、服务端兜底」。
+- 移除 waitForImages（原 html2canvas 用）与 html2canvas-pro 依赖；页脚文案改为「纯前端 SVG 导出」。
+
+验证结果（Playwright + Chromium 真实浏览器端到端）：
+- 点击「一键导出图片」成功下载 880×1320 RGBA PNG，控制台无错误；
+- 图片质量分析：透明像素 0%，采样颜色 9413 种，左上角金色边框/商人/资源面板/标题均正常渲染；
+- 与 Playwright 服务端导出逐像素对比：平均像素差 3.33 / 255，SSIM 0.9705，差异 95.5% 像素 <5；差异来源为 SVG 矢量 vs 位图截图的亚像素差异 + 动画帧位置不同（纯前端导出反而画面更确定）；
+- 结论：纯前端导出质量已接近 Playwright，满足「纯前端 + 高保真」目标。
+
+Stage Summary:
+- 新增文件：src/lib/export-card.ts（纯前端高保真导出工具）。
+- 修改文件：src/app/page.tsx（前端导出为主路径、服务端兜底）、README.md（导出策略/技术栈/实现要点）、worklog.md、src/app/layout.tsx（keywords）、package.json（-html2canvas-pro，+html-to-image）。
+- 依赖变更：移除 html2canvas-pro@2.3.3，新增 html-to-image@1.11.13。
+- 遗留：服务端 /api/export 与 /export/render 保留作为兜底，不删除。

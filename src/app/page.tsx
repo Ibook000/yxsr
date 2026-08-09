@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import html2canvas from "html2canvas-pro";
 import { toast } from "sonner";
+import { exportCardAsBlob } from "@/lib/export-card";
 import { MerchantCard } from "@/components/merchant/merchant-card";
 import { EditorPanel } from "@/components/merchant/editor-panel";
 import {
@@ -28,23 +28,6 @@ import {
   RefreshCw,
 } from "lucide-react";
 
-// 等待容器内所有 img 加载完成，确保 html2canvas 截图时图片已就绪
-function waitForImages(root: HTMLElement): Promise<void> {
-  const imgs = Array.from(root.querySelectorAll("img"));
-  if (imgs.length === 0) return Promise.resolve();
-  return Promise.all(
-    imgs.map(
-      (img) =>
-        new Promise<void>((resolve) => {
-          if (img.complete && img.naturalWidth > 0) return resolve();
-          img.onload = () => resolve();
-          img.onerror = () => resolve();
-          // 兜底超时 3s
-          setTimeout(resolve, 3000);
-        })
-    )
-  ).then(() => undefined);
-}
 
 export default function Home() {
   // 初始值始终用 DEFAULT_DATA（保证 SSR 与客户端首次渲染一致，避免 hydration mismatch）
@@ -139,7 +122,13 @@ export default function Home() {
     // handleSyncOnline 依赖 syncing/data 等，仅作初始化用，不放入依赖
   }, [hydrated]);
 
-  // 服务端导出：POST 数据给 /api/export，由 Playwright 无头浏览器渲染截图
+  // 纯前端导出（默认主路径）：离屏 iframe + html-to-image，SVG 矢量序列化，画面与预览一致
+  const exportViaClient = async (): Promise<Blob> => {
+    if (!cardRef.current) throw new Error("卡片未就绪");
+    return exportCardAsBlob({ pixelRatio: 2 });
+  };
+
+  // 服务端导出（兜底）：POST 数据给 /api/export，由 Playwright 无头浏览器渲染截图
   const exportViaServer = async (): Promise<Blob> => {
     const res = await fetch("/api/export?scale=2", {
       method: "POST",
@@ -153,30 +142,6 @@ export default function Home() {
     return res.blob();
   };
 
-  // 前端导出（兜底）：html2canvas-pro 截图
-  const exportViaClient = async (): Promise<Blob> => {
-    if (!cardRef.current) throw new Error("卡片未就绪");
-    await waitForImages(cardRef.current);
-    await new Promise((r) => requestAnimationFrame(() => r(null)));
-    const canvas = await html2canvas(cardRef.current, {
-      scale: 2,
-      useCORS: true,
-      allowTaint: true,
-      backgroundColor: null,
-      logging: false,
-      width: 440,
-      height: 660,
-      windowWidth: 440,
-      windowHeight: 660,
-    });
-    return new Promise((resolve, reject) =>
-      canvas.toBlob(
-        (blob) => (blob ? resolve(blob) : reject(new Error("生成图片失败"))),
-        "image/png"
-      )
-    );
-  };
-
   const handleExport = async () => {
     if (exporting) return;
     setExporting(true);
@@ -184,12 +149,12 @@ export default function Home() {
     try {
       let blob: Blob;
       try {
-        // 优先服务端导出（真实浏览器渲染，质量最高）
-        blob = await exportViaServer();
-      } catch (serverErr) {
-        console.warn("服务端导出不可用，回退到前端导出:", serverErr);
-        toast.loading("服务端导出不可用，使用前端导出…", { id: tid });
+        // 优先纯前端导出：离屏渲染 + SVG 序列化，不依赖服务器，质量与预览所见一致
         blob = await exportViaClient();
+      } catch (clientErr) {
+        console.warn("前端导出失败，回退到服务端导出:", clientErr);
+        toast.loading("前端导出失败，使用服务端导出…", { id: tid });
+        blob = await exportViaServer();
       }
 
       const url = URL.createObjectURL(blob);
@@ -224,10 +189,10 @@ export default function Home() {
     try {
       let blob: Blob;
       try {
-        blob = await exportViaServer();
-      } catch (serverErr) {
-        console.warn("服务端导出不可用，回退到前端导出:", serverErr);
         blob = await exportViaClient();
+      } catch (clientErr) {
+        console.warn("前端导出失败，回退到服务端导出:", clientErr);
+        blob = await exportViaServer();
       }
       try {
         await navigator.clipboard.write([
@@ -411,7 +376,7 @@ export default function Home() {
         <div className="mx-auto max-w-7xl px-4 md:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#8b6914]">
           <div className="flex items-center gap-2">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>CSS Grid 布局 · html2canvas-pro 导出 · localStorage 持久化 · 复古魔法风</span>
+            <span>CSS Grid 布局 · 纯前端 SVG 导出 · localStorage 持久化 · 复古魔法风</span>
           </div>
           <div className="tracking-wider">© 洛克王国远行商人资源生成器 · 仅供学习分享</div>
         </div>
