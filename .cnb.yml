@@ -1,0 +1,67 @@
+# CNB 云原生构建流水线配置
+# 项目：洛克王国 · 远行商人今日资源生成器（Next.js 16 + Bun + Playwright）
+# 说明：
+#   - main 分支 push：执行完整构建并产出部署包（.zscripts/build.sh）
+#   - PR 检查：bun install + lint + build，守护合并代码质量
+
+# ── 公共构建环境（YAML 锚点复用）─────────────────────
+.bun-env: &bun-env
+  docker:
+    image: oven/bun:1           # Bun 官方镜像（含 Node.js，支持 bun install/build/run）
+    volumes:
+      - node_modules            # 缓存 node_modules，加速后续构建
+
+# ── main 分支推送：完整构建并打包部署产物 ─────────────
+main:
+  push:
+    - name: build-and-package
+      <<: *bun-env
+      ifModify:                 # 仅业务/构建相关文件变更时触发，节省构建核时
+        - src/**
+        - package.json
+        - bun.lock
+        - next.config.ts
+        - tsconfig.json
+        - .zscripts/**
+        - prisma/**
+        - Caddyfile
+      stages:
+        - name: install-deps
+          script: |
+            bun install
+        - name: build-and-package
+          timeout: 40m          # Next 构建 + Playwright Chromium 安装耗时较长
+          script: |
+            export NEXT_TELEMETRY_DISABLED=1
+            bash .zscripts/build.sh
+        - name: verify-artifact
+          script: |
+            ls -lh /tmp/build_fullstack_*.tar.gz
+      endStages:
+        - name: notify-complete
+          script: |
+            echo "✅ 构建完成，流水线: $CNB_BUILD_ID，分支: $CNB_BRANCH，提交: $CNB_COMMIT_SHORT"
+
+# ── PR 检查：安装依赖 + Lint + 构建 ─────────────────
+"**":
+  pull_request:
+    - name: pr-check
+      <<: *bun-env
+      stages:
+        - name: install-deps
+          script: |
+            bun install
+        - name: lint
+          timeout: 10m
+          script: |
+            bun run lint
+        - name: build
+          timeout: 30m
+          script: |
+            export NEXT_TELEMETRY_DISABLED=1
+            bun run build
+      failStages:
+        - name: notify-failure
+          script: |
+            echo "❌ PR 检查失败，流水线: $CNB_BUILD_ID"
+            echo "错误信息: $CNB_BUILD_FAILED_MSG"
