@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# 配置项
-ROOT_DIR="/home/z/my-project/mini-services"
+# 配置项：动态推导项目根目录，兼容任意克隆路径（若显式指定则优先）
+ROOT_DIR="${MINI_SERVICES_DIR:-$(cd "$(dirname "$0")/.." && pwd)/mini-services}"
 DIST_DIR="/tmp/build_fullstack_$BUILD_ID/mini-services-dist"
 
 main() {

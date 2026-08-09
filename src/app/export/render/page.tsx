@@ -17,6 +17,8 @@ declare global {
   interface Window {
     __setCardData?: (d: MerchantData) => void;
     __CARD_READY?: boolean;
+    // 注入数据的 JSON 快照，供服务端二次校验注入结果
+    __CARD_DATA_SNAPSHOT?: string;
   }
 }
 
@@ -37,6 +39,7 @@ export default function ExportRenderPage() {
 
     window.__setCardData = (d: MerchantData) => {
       window.__CARD_READY = false;
+      window.__CARD_DATA_SNAPSHOT = JSON.stringify(d);
       setData(d);
     };
     return () => {
@@ -48,14 +51,23 @@ export default function ExportRenderPage() {
   // 等待卡片内所有图片加载完成后标记 ready
   useEffect(() => {
     let cancelled = false;
+    const timers: ReturnType<typeof setTimeout>[] = [];
     const imgs = Array.from(document.querySelectorAll<HTMLImageElement>(".merchant-card img"));
     const pending = imgs.map(
       (img) =>
         new Promise<void>((resolve) => {
           if (img.complete && img.naturalWidth > 0) return resolve();
-          img.onload = () => resolve();
-          img.onerror = () => resolve();
-          setTimeout(resolve, 5000); // 兜底
+          // 每个图片维护自己的超时定时器，加载完成时清理，避免泄漏
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          const done = () => {
+            if (timer) clearTimeout(timer);
+            resolve();
+          };
+          img.onload = done;
+          img.onerror = done;
+          // 兜底超时：5s 后仍未加载完成也继续渲染
+          timer = setTimeout(done, 5000);
+          timers.push(timer);
         })
     );
     Promise.all(pending).then(() => {
@@ -69,6 +81,7 @@ export default function ExportRenderPage() {
     });
     return () => {
       cancelled = true;
+      timers.forEach((t) => clearTimeout(t));
     };
   }, [data]);
 

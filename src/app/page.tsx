@@ -111,10 +111,10 @@ export default function Home() {
       if (json.error) throw new Error(json.error);
       if (!json.generated) throw new Error("数据格式异常");
 
-      // 合并：保留用户的 brand/title 等，用在线资源列表覆盖
+      // 合并：保留用户自定义的 brand/title/dateLabel 等字段，仅用在线资源列表覆盖
       setData((prev) => ({
         ...prev,
-        ...json.generated,
+        resources: json.generated.resources,
       }));
       toast.success(
         `已同步 ${json.generated.resources.length} 件商品`,

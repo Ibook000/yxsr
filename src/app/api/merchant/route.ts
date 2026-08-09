@@ -24,27 +24,29 @@ let cache: Cached | null = null;
 const CACHE_TTL = 10 * 60 * 1000; // 10 分钟缓存
 
 // 商品的默认 emoji 映射（按关键词匹配）
+// 注意：长关键词/更具体的规则必须放在前面，避免被短关键词抢先匹配（如“碧玺”含“晶”）
 const EMOJI_RULES: { match: string; emoji: string }[] = [
-  { match: "果", emoji: "🍎" },
-  { match: "晶", emoji: "💎" },
   { match: "碧玺", emoji: "💎" },
+  { match: "水晶", emoji: "💎" },
+  { match: "晶", emoji: "💎" },
   { match: "卷轴", emoji: "📜" },
   { match: "魔镜", emoji: "🪞" },
   { match: "钥匙", emoji: "🗝️" },
-  { match: "蛋", emoji: "🥚" },
-  { match: "球", emoji: "🔮" },
   { match: "药水", emoji: "🧪" },
   { match: "矿石", emoji: "🛡️" },
-  { match: "书", emoji: "📕" },
-  { match: "草", emoji: "🌿" },
   { match: "羽毛", emoji: "🔥" },
-  { match: "鳞", emoji: "🐲" },
   { match: "碎片", emoji: "🌟" },
   { match: "符文", emoji: "🔮" },
   { match: "宝箱", emoji: "🗝️" },
   { match: "徽章", emoji: "👑" },
   { match: "糖果", emoji: "🍄" },
   { match: "烟花", emoji: "⚡" },
+  { match: "果", emoji: "🍎" },
+  { match: "蛋", emoji: "🥚" },
+  { match: "球", emoji: "🔮" },
+  { match: "书", emoji: "📕" },
+  { match: "草", emoji: "🌿" },
+  { match: "鳞", emoji: "🐲" },
 ];
 
 function pickEmoji(name: string): string {
@@ -102,17 +104,36 @@ type MerchantApiResponse = {
   fetchedAt: number;
 };
 
+/**
+ * 解析上游 "名称|时间戳" 键。
+ * 对缺失/非法的时间戳做兜底，避免生成 NaN-NaN-NaN 之类脏数据。
+ */
+function parseItemKey(key: string, idx: number): { name: string; ts: number; validTs: boolean } {
+  const [name, ts] = String(key || "").split("|");
+  const tsNum = Number(ts);
+  if (Number.isFinite(tsNum) && tsNum > 0) {
+    return { name: (name || "未知物品").trim() || "未知物品", ts: tsNum, validTs: true };
+  }
+  // 时间戳缺失或非法：退回“当前时间 + idx 分钟”，保证展示层不会出现 NaN
+  return {
+    name: (name || "未知物品").trim() || "未知物品",
+    ts: Date.now() + idx * 60_000,
+    validTs: false,
+  };
+}
+
 function buildGenerated(raw: any): MerchantApiResponse["generated"] {
   const itemKeys: string[] = raw.itemKeys || [];
   const resources = itemKeys.map((key, idx) => {
-    const [name, ts] = key.split("|");
-    const tsNum = Number(ts);
+    const { name, ts, validTs } = parseItemKey(key, idx);
+    const qty = validTs ? msToBeijing(ts).slice(5, 10) : "--"; // MM-DD
+    const unit = validTs ? weekdayCN(ts).slice(1) : "--"; // 一/二/三...
     return {
-      id: `roco-${idx}-${ts}`,
+      id: `roco-${idx}-${validTs ? ts : "fallback"}`,
       category: `资源${CAT_EMOJI[idx] || String(idx + 1)}`,
-      name: name || "未知物品",
-      quantity: msToBeijing(tsNum).slice(5, 10), // MM-DD
-      unit: weekdayCN(tsNum).slice(1), // 一/二/三...
+      name,
+      quantity: qty,
+      unit,
       icon: pickEmoji(name || ""),
       iconType: "emoji" as const,
     };
@@ -170,13 +191,12 @@ export async function GET() {
     }
     const raw = await res.json();
 
-    const items = (raw.itemKeys || []).map((key: string) => {
-      const [name, ts] = key.split("|");
-      const tsNum = Number(ts);
+    const items = (raw.itemKeys || []).map((key: string, idx: number) => {
+      const { name, ts, validTs } = parseItemKey(key, idx);
       return {
         name,
-        ts: tsNum,
-        tsBeijing: msToBeijing(tsNum),
+        ts,
+        tsBeijing: validTs ? msToBeijing(ts) : "--",
       };
     });
 

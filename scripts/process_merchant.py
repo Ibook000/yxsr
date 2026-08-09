@@ -6,8 +6,15 @@ Process the merchant material image:
 """
 from PIL import Image, ImageFilter
 import numpy as np
+import os
+import sys
 
-SRC = "/home/z/my-project/upload/pasted_image_1786187639630.jpg"
+# 支持命令行参数：python process_merchant.py <输入图> [输出图]
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.environ.get(
+    "MERCHANT_SRC",
+    sys.argv[1] if len(sys.argv) > 1 else os.path.join(PROJECT_ROOT, "upload/pasted_image_1786187639630.jpg"),
+)
 
 # --- 1. Load image ---
 img = Image.open(SRC).convert("RGBA")
@@ -56,6 +63,9 @@ alpha_blur = alpha_ch.filter(ImageFilter.GaussianBlur(0.6))
 r2, g2c, b2c, _ = cropped.split()
 final = Image.merge("RGBA", (r2, g2c, b2c, alpha_blur))
 
-OUT = "/home/z/my-project/public/merchant.png"
+OUT = os.environ.get(
+    "MERCHANT_OUT",
+    sys.argv[2] if len(sys.argv) > 2 else os.path.join(PROJECT_ROOT, "public/merchant.png"),
+)
 final.save(OUT)
 print(f"Saved merchant PNG to {OUT}: {final.size}")
