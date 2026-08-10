@@ -24,7 +24,6 @@ import {
   RotateCcw,
   ImageDown,
   Sparkles,
-  Wand2,
   RefreshCw,
 } from "lucide-react";
 
@@ -238,11 +237,11 @@ export default function Home() {
   return (
     <div className="mc-app-bg min-h-screen flex flex-col">
       {/* 顶部头部 */}
-      <header className="border-b border-[#d8c79a]/60 bg-[#fdf8ec]/70 backdrop-blur-sm">
+      <header className="mc-app-header">
         <div className="mx-auto max-w-7xl px-4 md:px-8 py-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#d4af37] to-[#8b6914] grid place-items-center shadow-md border border-[#6b5219]">
-              <Wand2 className="w-5 h-5 text-[#fdf8ec]" />
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0a0e2e] to-[#3a1f63] grid place-items-center shadow-lg border border-[#d4af37]/40 ring-1 ring-[#f4d676]/20 overflow-hidden">
+              <img src="/logo.svg" alt="远行商人" className="w-8 h-8" />
             </div>
             <div>
               <h1 className="text-lg md:text-xl font-black text-[#3a2a1a] tracking-wide leading-tight">
@@ -254,16 +253,12 @@ export default function Home() {
             </div>
           </div>
           <div className="hidden sm:flex items-center gap-2">
-            <span className="mc-save-badge">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#6b8e23]" />
-              配置自动保存
-            </span>
             <Button
               variant="outline"
               size="sm"
               onClick={handleSyncOnline}
               disabled={syncing}
-              className="border-[#d4af37] text-[#6b3f12] hover:bg-[#fbe9a8] bg-gradient-to-b from-[#fdf8ec] to-[#fbe9a8] font-bold"
+              className="mc-btn-gold text-xs"
               title="从罗科工具箱拉取最新商品数据"
             >
               {syncing ? (
@@ -282,7 +277,7 @@ export default function Home() {
               variant="outline"
               size="sm"
               onClick={handleReset}
-              className="border-[#d8c79a] text-[#6b3f12] hover:bg-[#fbe9a8] bg-white/60"
+              className="mc-btn-ghost text-xs"
             >
               <RotateCcw className="w-3.5 h-3.5 mr-1" /> 重置
             </Button>
@@ -316,7 +311,6 @@ export default function Home() {
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-4 h-4" />
                   <span className="text-sm font-bold tracking-wider">实时预览</span>
-                  <span className="text-xs text-[#a8842f]">· 所见即所得</span>
                 </div>
                 {/* 移动端同步按钮 */}
                 <Button
@@ -348,7 +342,7 @@ export default function Home() {
                 <Button
                   onClick={handleExport}
                   disabled={exporting}
-                  className="flex-1 min-w-[140px] bg-gradient-to-b from-[#f4d676] to-[#d4af37] text-[#3a2a1a] border border-[#6b5219] hover:from-[#fbe9a8] hover:to-[#d4af37] shadow-md font-bold tracking-wider"
+                  className="mc-btn-export"
                 >
                   {exporting ? (
                     <>
@@ -366,15 +360,15 @@ export default function Home() {
                   onClick={handleCopy}
                   disabled={exporting}
                   variant="outline"
-                  className="border-[#d8c79a] text-[#6b3f12] hover:bg-[#fbe9a8] bg-white/70 font-bold tracking-wider"
+                  className="mc-btn-copy"
                 >
                   <ImageDown className="w-4 h-4 mr-2" />
                   复制到剪贴板
                 </Button>
               </div>
 
-              <p className="text-[11px] text-[#8b6914] text-center max-w-md leading-relaxed">
-                导出为 880×1320 高清 PNG，可直接分享到洛克王国社区、贴吧、QQ群等平台。配置已自动保存到本地，刷新不丢失。
+              <p className="mc-export-hint">
+                导出为 880×1320 高清 PNG，资源过多时自动拆分为多张
               </p>
             </div>
           </div>
@@ -397,11 +391,11 @@ export default function Home() {
       </main>
 
       {/* 页脚（sticky 到底） */}
-      <footer className="mt-auto border-t border-[#d8c79a]/60 bg-[#fdf8ec]/70 backdrop-blur-sm">
-        <div className="mx-auto max-w-7xl px-4 md:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#8b6914]">
+      <footer className="mc-app-footer">
+        <div className="mx-auto max-w-7xl px-4 md:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>CSS Grid 布局 · 纯前端 SVG 导出 · localStorage 持久化 · 复古魔法风</span>
+            <span className="w-2 h-2 rounded-full bg-[#d4af37]" />
+            <span>纯前端 SVG 导出 · 自动保存 · 多卡拆分</span>
           </div>
           <div className="tracking-wider">© 洛克王国远行商人资源生成器 · 仅供学习分享</div>
         </div>

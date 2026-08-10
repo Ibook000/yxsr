@@ -625,11 +625,96 @@
 .mc-corner.bl { bottom: 8px; left: 8px; transform: scaleY(-1); }
 .mc-corner.br { bottom: 8px; right: 8px; transform: scale(-1, -1); }
 
+/* 顶部导航栏 */
+.mc-app-header {
+  border-bottom: 1px solid rgba(216, 199, 154, 0.6);
+  background: linear-gradient(180deg, rgba(253, 248, 236, 0.92), rgba(250, 241, 220, 0.78));
+  backdrop-filter: blur(12px);
+  box-shadow: 0 1px 0 rgba(212, 175, 55, 0.15);
+}
+
+/* 页脚 */
+.mc-app-footer {
+  border-top: 1px solid rgba(216, 199, 154, 0.6);
+  background: linear-gradient(180deg, rgba(250, 241, 220, 0.78), rgba(247, 238, 216, 0.95));
+  color: #8b6914;
+}
+
+/* 金色描边按钮 */
+.mc-btn-gold {
+  border: 1px solid #d4af37;
+  color: #6b3f12;
+  background: linear-gradient(180deg, #fdf8ec 0%, #fbe9a8 100%);
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(120, 80, 40, 0.15);
+  transition: all 0.18s ease;
+}
+.mc-btn-gold:hover {
+  background: linear-gradient(180deg, #fbe9a8 0%, #f4d676 100%);
+  border-color: #a8842f;
+  box-shadow: 0 2px 6px rgba(212, 175, 55, 0.3);
+}
+
+/* 幽灵按钮 */
+.mc-btn-ghost {
+  border: 1px solid #d8c79a;
+  color: #6b3f12;
+  background: rgba(255, 255, 255, 0.6);
+  font-weight: 700;
+  transition: all 0.18s ease;
+}
+.mc-btn-ghost:hover {
+  background: #fbe9a8;
+  border-color: #c9b683;
+}
+
+/* 导出主按钮 */
+.mc-btn-export {
+  flex: 1;
+  min-width: 140px;
+  background: linear-gradient(180deg, #f4d676 0%, #d4af37 100%);
+  color: #3a2a1a;
+  border: 1px solid #6b5219;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  box-shadow: 0 2px 8px rgba(139, 105, 20, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  transition: all 0.2s ease;
+}
+.mc-btn-export:hover {
+  background: linear-gradient(180deg, #fbe9a8 0%, #f4d676 100%);
+  box-shadow: 0 4px 14px rgba(212, 175, 55, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  transform: translateY(-1px);
+}
+
+/* 复制按钮 */
+.mc-btn-copy {
+  border: 1px solid #d8c79a;
+  color: #6b3f12;
+  background: rgba(255, 255, 255, 0.75);
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  transition: all 0.2s ease;
+}
+.mc-btn-copy:hover {
+  background: #fbe9a8;
+  border-color: #c9b683;
+  box-shadow: 0 2px 8px rgba(120, 80, 40, 0.15);
+}
+
+/* 导出提示文字 */
+.mc-export-hint {
+  font-size: 11px;
+  color: #8b6914;
+  text-align: center;
+  max-width: 24rem;
+  line-height: 1.6;
+}
+
 /* 编辑器面板（不被导出） */
 .mc-editor {
   background: linear-gradient(180deg, #fdf8ec 0%, #f3e9d2 100%);
   border: 1px solid #d8c79a;
-  border-radius: 16px;
+  border-radius: 18px;
   box-shadow: 0 8px 24px rgba(120, 80, 40, 0.12);
 }
 

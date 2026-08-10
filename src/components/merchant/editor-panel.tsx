@@ -73,7 +73,6 @@ export function EditorPanel({ data, onChange, scale, onScaleChange, saved }: Pro
           <div className="flex items-center gap-2 text-[#6b3f12]">
             <LayoutGrid className="w-4 h-4" />
             <h3 className="text-sm font-bold tracking-wider">资源模板</h3>
-            <span className="text-[10px] text-[#a8842f]">一键加载</span>
           </div>
           {saved && (
             <span className="mc-save-badge">
@@ -389,13 +388,10 @@ export function EditorPanel({ data, onChange, scale, onScaleChange, saved }: Pro
 
       {/* 卡片缩放 */}
       <section className="grid gap-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-[#6b3f12]">
+        <div className="flex items-center gap-2 text-[#6b3f12]">
             <ZoomIn className="w-4 h-4" />
             <h3 className="text-sm font-bold tracking-wider">卡片缩放</h3>
           </div>
-          <span className="text-[10px] text-[#a8842f]">预览大小（导出尺寸不变）</span>
-        </div>
         <div className="flex justify-center">
           <div className="mc-scale-group">
             {SCALE_OPTIONS.map((opt) => (
