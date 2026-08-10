@@ -11,7 +11,7 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss)](https://tailwindcss.com)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**✨ 在线体验 → [yxsr.vercel.app](https://yxsr.vercel.app) ✨**
+# 🚀 [yxsr.vercel.app](https://yxsr.vercel.app)
 
 </div>
 
