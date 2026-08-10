@@ -62,6 +62,16 @@ test
 prompt
 
 server.log
+# dev artifacts
+dev.log
+server.log
+worklog.md
+tsconfig.tsbuildinfo
+.zscripts/*.pid
+
+# temp screenshots
+tmp-*.png
+
 # Skills directory
 /skills/__pycache__/
 
